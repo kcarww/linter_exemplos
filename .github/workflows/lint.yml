@@ -3,23 +3,33 @@ on:
   pull_request:
   push:
     branches: [main, master]
+
 jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: "pip"
 
-      - name: Install tools
+      - name: Install project deps (if needed by hooks)
         run: |
           pip install pre-commit
-          # Se seu projeto tem requirements, instale também (às vezes hooks dependem deles)
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
-      - name: Run pre-commit on all files
-        run: pre-commit run --all-files
+      - name: Run pre-commit (PR)
+        if: github.event_name == 'pull_request'
+        uses: pre-commit/action@v3.0.1
+        with:
+          extra_args: --from-ref ${{ github.event.pull_request.base.sha }} --to-ref ${{ github.sha }}
+
+      - name: Run pre-commit (Push)
+        if: github.event_name == 'push'
+        uses: pre-commit/action@v3.0.1
+        with:
+          extra_args: --from-ref ${{ github.event.before }} --to-ref ${{ github.sha }}
