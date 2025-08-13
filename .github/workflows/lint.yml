@@ -1,0 +1,25 @@
+name: Lint
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install tools
+        run: |
+          pip install pre-commit
+          # Se seu projeto tem requirements, instale também (às vezes hooks dependem deles)
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+      - name: Run pre-commit on all files
+        run: pre-commit run --all-files
